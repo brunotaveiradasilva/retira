@@ -1,6 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { picoDeUso } from "@/lib/regras";
 import type { MaterialInput } from "@/schemas/material";
+import { usosPendentes } from "./emprestimos.service";
 import { RegraDeNegocioError, violouUnico } from "./erros";
 import { criarComProximoCodigo } from "./numeracao";
 
@@ -30,11 +32,14 @@ export async function atualizarMaterial(
 ) {
   await garantirMaterialDaEmpresa(empresaId, id);
 
-  // Regra: não dá pra baixar a quantidade abaixo do que está emprestado agora.
-  const emprestado = await unidadesForaAgora(id);
+  // Regra: não dá pra baixar a quantidade abaixo do que estará emprestado (ou reservado)
+  // ao mesmo tempo, de agora em diante.
+  const agora = new Date();
+  const usos = await usosPendentes(prisma, [id], agora);
+  const emprestado = picoDeUso(usos.get(id) ?? [], agora, null);
   if (dados.quantidade < emprestado) {
     throw new RegraDeNegocioError(
-      `Há ${emprestado} unidade(s) emprestada(s). A quantidade não pode ser menor que isso.`,
+      `Há ${emprestado} unidade(s) emprestada(s) ou reservada(s) ao mesmo tempo. A quantidade não pode ser menor que isso.`,
       "quantidade",
     );
   }
@@ -60,18 +65,6 @@ export async function excluirMaterial(empresaId: string, id: string) {
 }
 
 // ---------- auxiliares ----------
-
-async function unidadesForaAgora(materialId: string): Promise<number> {
-  const soma = await prisma.itemEmprestimo.aggregate({
-    where: {
-      materialId,
-      devolvidoEm: null,
-      emprestimo: { status: { not: "DEVOLVIDO" } },
-    },
-    _sum: { quantidade: true },
-  });
-  return soma._sum.quantidade ?? 0;
-}
 
 async function garantirMaterialDaEmpresa(empresaId: string, id: string) {
   const material = await prisma.material.findFirst({

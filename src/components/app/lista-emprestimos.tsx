@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import type { EmprestimoDetalhado } from "@/lib/consultas";
 import { formatarData } from "@/lib/formatar";
-import { diasDeAtraso } from "@/lib/regras";
+import { diasDeAtraso, jaRetirado } from "@/lib/regras";
 
 type ListaEmprestimosProps = {
   /** Empréstimos já com colaborador e itens incluídos (veja `comDetalhes` em consultas.ts). */
@@ -108,6 +108,7 @@ export function ListaEmprestimos({
                     <StatusBadge
                       status={emprestimo.status}
                       diasAtrasado={dias}
+                      agendado={!jaRetirado(emprestimo, hoje)}
                     />
                   </Link>
                 </TableCell>

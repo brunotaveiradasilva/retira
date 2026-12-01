@@ -24,7 +24,7 @@ import { fimDoDia, inicioDoDia, paraInputDate } from "@/lib/datas";
 import { agora } from "@/lib/empresa-atual";
 import { lerTexto } from "@/lib/filtros";
 import { formatarData } from "@/lib/formatar";
-import { diasDeAtraso, estaAtrasado } from "@/lib/regras";
+import { diasDeAtraso, jaRetirado, estaAtrasado } from "@/lib/regras";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Calendário" };
@@ -296,6 +296,7 @@ export default async function CalendarioPage({
                     <StatusBadge
                       status={emprestimo.status}
                       diasAtrasado={diasDeAtraso(emprestimo, hoje)}
+                      agendado={!jaRetirado(emprestimo, hoje)}
                     />
                   </Link>
                 </li>
