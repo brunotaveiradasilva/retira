@@ -3,6 +3,8 @@ import {
   diasDeAtraso,
   estaAberto,
   estaAtrasado,
+  jaRetirado,
+  picoDeUso,
   quantidadeDisponivel,
   unidadesPendentes,
   venceEmBreve,
@@ -125,5 +127,47 @@ describe("quantidadeDisponivel", () => {
     expect(
       quantidadeDisponivel({ estado: "MANUTENCAO", quantidade: 10 }, 0),
     ).toBe(0);
+  });
+});
+
+describe("jaRetirado", () => {
+  it("retirada marcada pra frente ainda é reserva", () => {
+    expect(jaRetirado({ retiradoEm: dia(15) }, hoje)).toBe(false);
+    expect(jaRetirado({ retiradoEm: dia(-1) }, hoje)).toBe(true);
+    expect(jaRetirado({ retiradoEm: hoje }, hoje)).toBe(true);
+  });
+});
+
+describe("picoDeUso", () => {
+  // Reserva de 1 unidade do dia 15 ao 40.
+  const reserva = { inicio: dia(15), fim: dia(40), quantidade: 1 };
+
+  it("período antes da reserva fica livre", () => {
+    expect(picoDeUso([reserva], dia(0), dia(14))).toBe(0);
+  });
+
+  it("período que cruza a reserva fica ocupado", () => {
+    expect(picoDeUso([reserva], dia(10), dia(20))).toBe(1);
+    expect(picoDeUso([reserva], dia(39), dia(50))).toBe(1);
+  });
+
+  it("sem prazo de devolução cruza toda reserva futura", () => {
+    expect(picoDeUso([reserva], dia(0), null)).toBe(1);
+  });
+
+  it("usos que não se cruzam não somam", () => {
+    const usos = [
+      { inicio: dia(1), fim: dia(5), quantidade: 1 },
+      { inicio: dia(10), fim: dia(15), quantidade: 1 },
+    ];
+    expect(picoDeUso(usos, dia(0), dia(20))).toBe(1);
+  });
+
+  it("usos que se cruzam somam", () => {
+    const usos = [
+      { inicio: dia(1), fim: dia(10), quantidade: 2 },
+      { inicio: dia(5), fim: null, quantidade: 1 },
+    ];
+    expect(picoDeUso(usos, dia(0), dia(20))).toBe(3);
   });
 });

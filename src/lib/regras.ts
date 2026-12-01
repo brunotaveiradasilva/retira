@@ -62,6 +62,50 @@ export function unidadesPendentes(
     .reduce((soma, item) => soma + item.quantidade, 0);
 }
 
+/**
+ * O material já saiu? Um empréstimo com retirada marcada pra frente é uma RESERVA:
+ * o material continua na prateleira (e pode ser emprestado pra antes disso).
+ */
+export function jaRetirado(
+  emprestimo: Pick<Emprestimo, "retiradoEm">,
+  hoje: Date,
+): boolean {
+  return emprestimo.retiradoEm <= hoje;
+}
+
+/** Um uso de material no tempo: `fim` null = sem data pra voltar. */
+export type Uso = { inicio: Date; fim: Date | null; quantidade: number };
+
+/**
+ * Maior número de unidades ocupadas AO MESMO TEMPO dentro do período [inicio, fim].
+ * Ex.: material reservado de 16/12 a 11/01 → pico 0 entre 01/12 e 15/12,
+ * pico 1 entre 10/12 e 20/12.
+ *
+ * Por que "pico" e não "soma"? Dois empréstimos que não se cruzam (01–05 e 10–15)
+ * usam a mesma unidade em momentos diferentes: um período de 01 a 15 precisa de 1, não de 2.
+ * O pico sempre acontece no começo de algum uso (ou no começo do período), então basta
+ * olhar esses instantes.
+ */
+export function picoDeUso(usos: Uso[], inicio: Date, fim: Date | null): number {
+  const relevantes = usos.filter(
+    (uso) =>
+      (fim === null || uso.inicio <= fim) &&
+      (uso.fim === null || uso.fim >= inicio),
+  );
+  const instantes = [
+    inicio,
+    ...relevantes.map((uso) => uso.inicio).filter((data) => data > inicio),
+  ];
+  const ocupadasEm = (instante: Date) =>
+    relevantes
+      .filter(
+        (uso) =>
+          uso.inicio <= instante && (uso.fim === null || uso.fim >= instante),
+      )
+      .reduce((soma, uso) => soma + uso.quantidade, 0);
+  return Math.max(0, ...instantes.map(ocupadasEm));
+}
+
 /** Quantas unidades podem sair agora. Material que não está BOM não sai. */
 export function quantidadeDisponivel(
   material: Pick<Material, "estado" | "quantidade">,

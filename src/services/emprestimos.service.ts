@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { fimDoDia, inicioDoDia, meioDoDia, paraInputDate } from "@/lib/datas";
 import { prisma } from "@/lib/prisma";
+import { picoDeUso, type Uso } from "@/lib/regras";
 import type { DevolucaoInput, RetiradaInput } from "@/schemas/emprestimo";
 import { RegraDeNegocioError } from "./erros";
 
@@ -13,7 +14,8 @@ import { RegraDeNegocioError } from "./erros";
 /**
  * Registra uma retirada.
  * Regras: colaborador ativo e da empresa; material da empresa e em estado BOM;
- * unitário sai de 1 em 1; não sai mais do que está disponível; prazo não pode ser no passado.
+ * unitário sai de 1 em 1; não sai mais do que está livre NO PERÍODO pedido; prazo não pode ser no passado.
+ * Retirada marcada pra frente é uma reserva: só ocupa o material a partir daquele dia.
  */
 export async function registrarRetirada(
   empresaId: string,
@@ -21,7 +23,7 @@ export async function registrarRetirada(
   agora: Date,
 ) {
   // Retirada hoje → guarda a hora exata. Outro dia (registrando depois, ou agendando) →
-  // início daquele dia. Obs.: uma retirada agendada já conta como "fora" desde o registro.
+  // início daquele dia.
   const retiradoEm =
     dados.retiradoEm === paraInputDate(agora)
       ? agora
@@ -66,7 +68,7 @@ export async function registrarRetirada(
     const materiais = await tx.material.findMany({
       where: { id: { in: ids }, empresaId },
     });
-    const emprestadas = await unidadesFora(tx, ids);
+    const usos = await usosPendentes(tx, ids, agora);
 
     for (const item of dados.itens) {
       const material = materiais.find((m) => m.id === item.materialId);
@@ -85,13 +87,19 @@ export async function registrarRetirada(
           "itens",
         );
       }
-      const disponivel =
-        material.quantidade - (emprestadas.get(material.id) ?? 0);
+      // Quantas unidades já estão ocupadas (emprestadas ou reservadas) em algum
+      // momento do período desta retirada. Sem prazo de devolução = período sem fim.
+      const ocupadas = picoDeUso(
+        usos.get(material.id) ?? [],
+        retiradoEm,
+        previsaoDevolucao,
+      );
+      const disponivel = material.quantidade - ocupadas;
       if (item.quantidade > disponivel) {
         throw new RegraDeNegocioError(
-          disponivel === 0
-            ? `"${material.nome}" não tem unidade disponível agora.`
-            : `"${material.nome}": só ${disponivel} disponível(is).`,
+          disponivel <= 0
+            ? `"${material.nome}" já está emprestado ou reservado nesse período.`
+            : `"${material.nome}": só ${disponivel} livre(s) nesse período.`,
           "itens",
         );
       }
@@ -177,19 +185,40 @@ export async function registrarDevolucao(
 
 // ---------- auxiliares ----------
 
-/** Unidades de cada material que estão fora agora (dentro da transação). */
-async function unidadesFora(
-  tx: Prisma.TransactionClient,
+/**
+ * Itens que ainda não voltaram, como períodos de uso (início → previsão), por material.
+ * Inclui reservas (retirada no futuro). Empréstimo atrasado não tem fim conhecido:
+ * enquanto não volta, ocupa o material sem prazo.
+ */
+export async function usosPendentes(
+  db: Prisma.TransactionClient,
   materialIds: string[],
-): Promise<Map<string, number>> {
-  const grupos = await tx.itemEmprestimo.groupBy({
-    by: ["materialId"],
+  agora: Date,
+): Promise<Map<string, Uso[]>> {
+  const itens = await db.itemEmprestimo.findMany({
     where: {
       materialId: { in: materialIds },
       devolvidoEm: null,
       emprestimo: { status: { not: "DEVOLVIDO" } },
     },
-    _sum: { quantidade: true },
+    select: {
+      materialId: true,
+      quantidade: true,
+      emprestimo: { select: { retiradoEm: true, previsaoDevolucao: true } },
+    },
   });
-  return new Map(grupos.map((g) => [g.materialId, g._sum.quantidade ?? 0]));
+
+  const porMaterial = new Map<string, Uso[]>();
+  for (const item of itens) {
+    const { retiradoEm, previsaoDevolucao } = item.emprestimo;
+    const atrasado = previsaoDevolucao !== null && previsaoDevolucao < agora;
+    const usos = porMaterial.get(item.materialId) ?? [];
+    usos.push({
+      inicio: retiradoEm,
+      fim: atrasado ? null : previsaoDevolucao,
+      quantidade: item.quantidade,
+    });
+    porMaterial.set(item.materialId, usos);
+  }
+  return porMaterial;
 }

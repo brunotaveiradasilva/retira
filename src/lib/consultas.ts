@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { EstadoMaterial } from "@/types";
-import { empresaAtualId } from "./empresa-atual";
+import { agora, empresaAtualId } from "./empresa-atual";
 import { prisma } from "./prisma";
 
 // As telas continuam chamando listarMateriais(), buscarColaborador()...
@@ -161,15 +161,20 @@ export async function buscarMaterial(id: string) {
  * Quantas unidades de cada material estão fora agora.
  * groupBy = GROUP BY do SQL: agrupa os itens por material e soma as quantidades.
  */
-export async function unidadesEmprestadasPorMaterial(): Promise<
-  Map<string, number>
-> {
+/** Unidades fora AGORA (reservas pra frente não contam: o material ainda está aqui). */
+export async function unidadesEmprestadasPorMaterial(
+  hoje: Date,
+): Promise<Map<string, number>> {
   const empresaId = await empresaAtualId();
   const grupos = await prisma.itemEmprestimo.groupBy({
     by: ["materialId"],
     where: {
       devolvidoEm: null,
-      emprestimo: { empresaId, status: { not: "DEVOLVIDO" } },
+      emprestimo: {
+        empresaId,
+        status: { not: "DEVOLVIDO" },
+        retiradoEm: { lte: hoje },
+      },
     },
     _sum: { quantidade: true },
   });
@@ -256,7 +261,8 @@ export async function opcoesDeRetirada() {
       },
       orderBy: { nome: "asc" },
     }),
-    unidadesEmprestadasPorMaterial(),
+    // Livre AGORA. O período escolhido no formulário é conferido na hora de salvar.
+    agora().then(unidadesEmprestadasPorMaterial),
   ]);
 
   return {
@@ -356,7 +362,10 @@ export async function resumoDoPainel(hoje: Date) {
         where: { ...abertos, previsaoDevolucao: { lt: hoje } },
       }),
       prisma.itemEmprestimo.aggregate({
-        where: { devolvidoEm: null, emprestimo: abertos },
+        where: {
+          devolvidoEm: null,
+          emprestimo: { ...abertos, retiradoEm: { lte: hoje } },
+        },
         _sum: { quantidade: true },
       }),
       prisma.emprestimo.findMany({

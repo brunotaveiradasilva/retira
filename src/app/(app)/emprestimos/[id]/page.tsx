@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { buscarEmprestimo } from "@/lib/consultas";
 import { agora } from "@/lib/empresa-atual";
 import { formatarData } from "@/lib/formatar";
-import { diasDeAtraso, estaAtrasado } from "@/lib/regras";
+import { diasDeAtraso, jaRetirado, estaAtrasado } from "@/lib/regras";
 
 export async function generateMetadata({
   params,
@@ -45,12 +45,13 @@ export default async function EmprestimoPage({
           </Link>
         }
         titulo={`Retirada de ${emprestimo.colaborador.nome}`}
-        descricao={`Retirado em ${formatarData(emprestimo.retiradoEm)}`}
+        descricao={`${jaRetirado(emprestimo, hoje) ? "Retirado" : "Retirada marcada"} em ${formatarData(emprestimo.retiradoEm)}`}
         acoes={
           <div className="flex items-center gap-2">
             <StatusBadge
               status={emprestimo.status}
               diasAtrasado={diasDeAtraso(emprestimo, hoje)}
+              agendado={!jaRetirado(emprestimo, hoje)}
             />
             <Link
               href={`/emprestimos/${emprestimo.id}/termo`}

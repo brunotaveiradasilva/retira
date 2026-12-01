@@ -12,6 +12,7 @@ import { buscarMaterial, listarEmprestimos } from "@/lib/consultas";
 import { agora } from "@/lib/empresa-atual";
 import {
   estaAberto,
+  jaRetirado,
   quantidadeDisponivel,
   unidadesPendentes,
 } from "@/lib/regras";
@@ -41,7 +42,14 @@ export default async function MaterialPage({
     listarEmprestimos({ materialId: material.id }),
   ]);
   const abertos = historico.filter(estaAberto);
-  const emprestado = unidadesPendentes(abertos, material.id);
+  // Retirada marcada pra frente é reserva: o material ainda está aqui e pode sair antes.
+  const comAlguem = abertos.filter((emprestimo) =>
+    jaRetirado(emprestimo, hoje),
+  );
+  const reservas = abertos.filter(
+    (emprestimo) => !jaRetirado(emprestimo, hoje),
+  );
+  const emprestado = unidadesPendentes(comAlguem, material.id);
 
   return (
     <>
@@ -101,11 +109,21 @@ export default async function MaterialPage({
       <section className="mb-8">
         <h2 className="mb-3 font-medium">Com quem está agora</h2>
         <ListaEmprestimos
-          emprestimos={abertos}
+          emprestimos={comAlguem}
           hoje={hoje}
           vazio="Ninguém está com este material agora."
         />
       </section>
+
+      {reservas.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-1 font-medium">Reservas</h2>
+          <p className="text-muted-foreground mb-3 text-sm">
+            Ainda não saiu. Pode ser emprestado pra antes da data de retirada.
+          </p>
+          <ListaEmprestimos emprestimos={reservas} hoje={hoje} />
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 font-medium">Histórico</h2>

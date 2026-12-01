@@ -23,9 +23,18 @@ type StatusBadgeProps = {
   status: StatusEmprestimo;
   /** Dias de atraso (0 = em dia). Vem de diasDeAtraso() em lib/regras.ts. */
   diasAtrasado?: number;
+  /** Retirada marcada pra frente (reserva): o material ainda não saiu. */
+  agendado?: boolean;
 };
 
-export function StatusBadge({ status, diasAtrasado = 0 }: StatusBadgeProps) {
+export function StatusBadge({
+  status,
+  diasAtrasado = 0,
+  agendado = false,
+}: StatusBadgeProps) {
+  // "Agendado" também é calculado: retirada no futuro e ainda aberto.
+  if (agendado && status !== "DEVOLVIDO")
+    return <Badge variant="secondary">Agendado</Badge>;
   // "Atrasado" não é um status salvo: é calculado (previsão < hoje e ainda aberto).
   if (diasAtrasado > 0)
     return (

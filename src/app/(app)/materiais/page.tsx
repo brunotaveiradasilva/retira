@@ -24,6 +24,7 @@ import {
 } from "@/lib/consultas";
 import { lerOpcao, lerTexto } from "@/lib/filtros";
 import { nomeDoEstado } from "@/lib/formatar";
+import { agora } from "@/lib/empresa-atual";
 import { quantidadeDisponivel } from "@/lib/regras";
 import type { EstadoMaterial } from "@/types";
 import { Codigo } from "@/components/app/codigo";
@@ -44,9 +45,10 @@ export default async function MateriaisPage({
   const filtrando = Boolean(filtro.busca || filtro.estado);
 
   // Duas consultas independentes: em paralelo.
+  const hoje = await agora();
   const [materiais, emprestadas] = await Promise.all([
     listarMateriais(filtro),
-    unidadesEmprestadasPorMaterial(),
+    unidadesEmprestadasPorMaterial(hoje),
   ]);
 
   return (
