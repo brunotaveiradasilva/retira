@@ -93,7 +93,7 @@ export default async function MateriaisPage({
             : "Nenhum material cadastrado ainda."}
         </p>
       ) : (
-        <div className="rounded-xl border">
+        <div className="bg-card rounded-xl border">
           <Table>
             <TableHeader>
               <TableRow>

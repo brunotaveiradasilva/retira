@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { ListaEmprestimos } from "@/components/app/lista-emprestimos";
 import { PageHeader } from "@/components/app/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   listarEmprestimos,
   materiaisMaisEmprestados,
@@ -50,8 +49,10 @@ export default async function PainelPage() {
         descricao={`Situação em ${formatarData(hoje)}`}
       />
 
-      {/* Cada indicador leva à lista já filtrada (o filtro mora na URL). */}
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* Os 4 indicadores numa régua só, separados por linhas de 1px (não 4 cartões soltos).
+          O truque: o fundo do grid é a cor da borda e `gap-px` deixa ela aparecer entre as células.
+          Cada indicador leva à lista já filtrada (o filtro mora na URL). */}
+      <div className="bg-border mb-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border lg:grid-cols-4">
         <Indicador
           rotulo="Empréstimos abertos"
           valor={resumo.emprestimosAbertos}
@@ -122,7 +123,7 @@ export default async function PainelPage() {
               Nenhuma retirada ainda.
             </p>
           ) : (
-            <ol className="flex flex-col gap-3 rounded-xl border p-4">
+            <ol className="bg-card flex flex-col gap-3 rounded-xl border p-4">
               {maisEmprestados.map((material) => (
                 <li key={material.id}>
                   <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
@@ -172,32 +173,30 @@ function Indicador({
   alerta = false,
 }: IndicadorProps) {
   return (
-    <Link href={href} className="rounded-xl focus-visible:outline-2">
-      <Card
-        size="sm"
+    <Link
+      href={href}
+      className={cn(
+        "bg-card hover:bg-muted flex flex-col justify-between gap-3 p-4 transition-colors focus-visible:-outline-offset-2 md:p-5",
+        // Com atraso, a célula ganha uma faixa vermelha em cima: chama o olho sem pintar tudo.
+        alerta && "shadow-[inset_0_3px_0_var(--destructive)]",
+      )}
+    >
+      <div className="text-muted-foreground flex items-start justify-between gap-2 text-sm leading-snug">
+        {rotulo}
+        <Icone
+          className={cn("mt-0.5 size-4 shrink-0", alerta && "text-destructive")}
+          aria-hidden="true"
+        />
+      </div>
+      {/* Número grande e estreito (Archivo em 75% de largura), como num contador. */}
+      <div
         className={cn(
-          "hover:ring-primary/40 h-full transition-shadow",
-          alerta && "ring-destructive/40",
+          "text-5xl leading-none font-semibold [font-stretch:75%] tabular-nums",
+          alerta && "text-destructive",
         )}
       >
-        <CardContent>
-          <div className="text-muted-foreground flex items-center justify-between gap-2 text-sm">
-            {rotulo}
-            <Icone
-              className={cn("size-4", alerta && "text-destructive")}
-              aria-hidden="true"
-            />
-          </div>
-          <div
-            className={cn(
-              "mt-2 text-3xl font-medium tabular-nums",
-              alerta && "text-destructive",
-            )}
-          >
-            {valor}
-          </div>
-        </CardContent>
-      </Card>
+        {valor}
+      </div>
     </Link>
   );
 }

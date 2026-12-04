@@ -41,7 +41,7 @@ export function ListaEmprestimos({
   }
 
   return (
-    <div className="rounded-xl border">
+    <div className="bg-card rounded-xl border">
       <Table>
         <TableHeader>
           <TableRow>

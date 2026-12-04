@@ -59,7 +59,9 @@ function Menu({
     <nav
       className={cn(
         "flex gap-1",
-        direcao === "vertical" ? "flex-col" : "overflow-x-auto",
+        direcao === "vertical"
+          ? "flex-col"
+          : "[scrollbar-width:none] overflow-x-auto",
       )}
     >
       {itens.map((item) => {
@@ -76,10 +78,17 @@ function Menu({
             href={item.href}
             aria-current={ativo ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              // O menu fica no "quadro" verde-escuro (cores sidebar-*).
+              "relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+              // A faixa amarela de demarcação marca onde você está: na lateral (computador)
+              // ou embaixo (celular). `before:` desenha um elemento extra só com CSS.
+              "before:bg-demarcacao before:absolute before:rounded-full before:opacity-0 before:transition-opacity",
+              direcao === "vertical"
+                ? "before:inset-y-2 before:-left-4 before:w-1"
+                : "before:inset-x-3 before:bottom-0 before:h-[3px]",
               ativo
-                ? "bg-primary/10 text-primary font-medium"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium before:opacity-100"
+                : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
             )}
           >
             <Icone className="size-4" aria-hidden="true" />

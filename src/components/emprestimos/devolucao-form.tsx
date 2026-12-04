@@ -60,7 +60,7 @@ export function DevolucaoFormulario({
   const quantos = voltando.size;
 
   return (
-    <div className="rounded-xl border">
+    <div className="bg-card rounded-xl border">
       <ul className="divide-y">
         {itens.map((item) => {
           const marcado = voltando.has(item.id);

@@ -16,11 +16,12 @@ export function PageHeader({
   topo,
 }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col gap-2">
+    <div className="mb-8 flex flex-col gap-2">
       {topo}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-medium tracking-tight">{titulo}</h1>
+          {/* A largura extra vem do h1 no globals.css (font-stretch). */}
+          <h1 className="text-3xl font-semibold">{titulo}</h1>
           {descricao && (
             <p className="text-muted-foreground mt-1 text-sm">{descricao}</p>
           )}
