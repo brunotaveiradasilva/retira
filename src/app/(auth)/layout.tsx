@@ -5,7 +5,7 @@ import { Logo } from "@/components/logo";
 // sem a barra lateral do sistema.
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="bg-muted/30 flex flex-1 flex-col items-center justify-center px-4 py-12">
+    <main className="bg-piso flex flex-1 flex-col items-center justify-center px-4 py-12">
       <Link href="/" className="mb-8">
         <Logo size={36} />
       </Link>

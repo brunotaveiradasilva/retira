@@ -63,7 +63,7 @@ export default async function EmprestimoPage({
         }
       />
 
-      <dl className="mb-8 grid gap-4 rounded-xl border p-4 text-sm sm:grid-cols-3">
+      <dl className="bg-card mb-8 grid gap-4 rounded-xl border p-4 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-muted-foreground">Colaborador</dt>
           <dd>
@@ -160,7 +160,7 @@ export default async function EmprestimoPage({
       {devolvidos.length > 0 && (
         <section>
           <h2 className="mb-3 font-medium">Devolvidos ({devolvidos.length})</h2>
-          <ul className="divide-y rounded-xl border">
+          <ul className="bg-card divide-y rounded-xl border">
             {devolvidos.map((item) => (
               <li
                 key={item.id}

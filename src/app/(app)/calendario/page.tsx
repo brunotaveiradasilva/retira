@@ -135,7 +135,7 @@ export default async function CalendarioPage({
       </div>
 
       {/* A grade: 7 colunas (domingo a sábado), uma linha por semana. */}
-      <div className="mb-8 overflow-hidden rounded-xl border">
+      <div className="bg-card mb-8 overflow-hidden rounded-xl border">
         <div className="bg-muted/50 text-muted-foreground grid grid-cols-7 border-b text-center text-xs font-medium">
           {DIAS_DA_SEMANA.map((nome) => (
             <div key={nome} className="py-2">
@@ -241,7 +241,7 @@ export default async function CalendarioPage({
             Nenhum material com colaboradores neste mês.
           </p>
         ) : (
-          <ul className="divide-y rounded-xl border">
+          <ul className="bg-card divide-y rounded-xl border">
             {doMes.map((item) => {
               const { emprestimo } = item;
               return (
